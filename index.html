@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>變局 — 亂世求生，變中求定</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@300;400;600;700&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --color-bg: #0a0905;
+    --color-surface: #111008;
+    --color-card: #16130a;
+    --color-primary: #c9a84c;
+    --color-accent: #e8c96a;
+    --color-text: #e8e0d0;
+    --color-muted: #7a7060;
+    --color-border: rgba(201,168,76,0.2);
+    --color-glow: rgba(201,168,76,0.1);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Noto Serif TC', serif;
+    background: var(--color-bg);
+    color: var(--color-text);
+    overflow-x: hidden;
+    line-height: 1.8;
+  }
+
+  /* ─── Scrollbar ─── */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--color-bg); }
+  ::-webkit-scrollbar-thumb { background: var(--color-primary); border-radius: 2px; }
+
+  /* ─── Nav ─── */
+  nav {
+    position: fixed; top: 0; width: 100%; z-index: 100;
+    padding: 20px 48px;
+    display: flex; align-items: center; justify-content: space-between;
+    background: linear-gradient(to bottom, rgba(10,9,5,0.95), transparent);
+    transition: background 0.4s;
+  }
+  nav.scrolled { background: rgba(10,9,5,0.97); backdrop-filter: blur(12px); padding: 14px 48px; }
+
+  .nav-logo {
+    font-size: 1.4rem; font-weight: 700; letter-spacing: 0.3em;
+    color: var(--color-primary);
+    text-decoration: none;
+  }
+
+  .nav-links { display: flex; gap: 36px; list-style: none; }
+  .nav-links a {
+    text-decoration: none; color: var(--color-muted);
+    font-size: 0.85rem; letter-spacing: 0.15em;
+    transition: color 0.3s;
+  }
+  .nav-links a:hover { color: var(--color-primary); }
+
+  /* ─── Hero ─── */
+  .hero {
+    min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    position: relative; overflow: hidden;
+    padding: 120px 24px 60px;
+  }
+
+  .hero-bg {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse 80% 60% at 50% 30%, rgba(201,168,76,0.06), transparent),
+      radial-gradient(ellipse 60% 80% at 80% 60%, rgba(100,60,10,0.08), transparent);
+  }
+
+  /* Trigram grid background */
+  .trigram-grid {
+    position: absolute; inset: 0; opacity: 0.04;
+    display: grid; grid-template-columns: repeat(8, 1fr);
+    pointer-events: none;
+  }
+  .trigram-cell {
+    border-right: 1px solid var(--color-primary);
+    border-bottom: 1px solid var(--color-primary);
+  }
+
+  .hero-content { position: relative; z-index: 2; text-align: center; max-width: 800px; }
+
+  .hero-kua {
+    font-size: 3rem; margin-bottom: 24px; opacity: 0;
+    animation: floatIn 1.2s cubic-bezier(0.16, 1, 0.3, 1) 0.2s forwards;
+    color: var(--color-primary); letter-spacing: 0.5em;
+  }
+
+  .hero-title {
+    font-size: clamp(4rem, 10vw, 8rem);
+    font-weight: 700; letter-spacing: 0.08em;
+    line-height: 1;
+    background: linear-gradient(135deg, #e8c96a 0%, #c9a84c 40%, #a07830 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    opacity: 0;
+    animation: fadeInUp 1s cubic-bezier(0.16, 1, 0.3, 1) 0.4s forwards;
+    margin-bottom: 16px;
+  }
+
+  .hero-subtitle {
+    font-size: 1.1rem; font-weight: 300; letter-spacing: 0.4em;
+    color: var(--color-muted); opacity: 0;
+    animation: fadeInUp 1s cubic-bezier(0.16, 1, 0.3, 1) 0.6s forwards;
+    margin-bottom: 48px;
+  }
+
+  .hero-divider {
+    width: 80px; height: 1px; background: var(--color-primary);
+    margin: 0 auto 48px;
+    opacity: 0;
+    animation: expandLine 1s 0.8s forwards;
+  }
+
+  .hero-desc {
+    font-size: 1rem; line-height: 2; color: rgba(232,224,208,0.7);
+    max-width: 560px; margin: 0 auto 56px;
+    opacity: 0;
+    animation: fadeInUp 1s cubic-bezier(0.16, 1, 0.3, 1) 1s forwards;
+  }
+
+  .hero-cta {
+    display: flex; gap: 20px; justify-content: center; flex-wrap: wrap;
+    opacity: 0;
+    animation: fadeInUp 1s cubic-bezier(0.16, 1, 0.3, 1) 1.2s forwards;
+  }
+
+  .btn-primary {
+    padding: 14px 40px;
+    background: var(--color-primary); color: #0a0905;
+    border: none; font-family: 'Noto Serif TC', serif;
+    font-size: 0.9rem; font-weight: 600; letter-spacing: 0.2em;
+    cursor: pointer; text-decoration: none;
+    transition: all 0.3s ease;
+    position: relative; overflow: hidden;
+  }
+  .btn-primary::before {
+    content: ''; position: absolute; inset: 0;
+    background: rgba(255,255,255,0.15);
+    transform: translateX(-100%); transition: transform 0.3s;
+  }
+  .btn-primary:hover::before { transform: translateX(0); }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(201,168,76,0.4); }
+
+  .btn-outline {
+    padding: 14px 40px;
+    background: transparent; color: var(--color-primary);
+    border: 1px solid var(--color-primary);
+    font-family: 'Noto Serif TC', serif;
+    font-size: 0.9rem; letter-spacing: 0.2em;
+    cursor: pointer; text-decoration: none;
+    transition: all 0.3s ease;
+  }
+  .btn-outline:hover { background: var(--color-glow); transform: translateY(-2px); }
+
+  .scroll-hint {
+    position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%);
+    opacity: 0; animation: fadeIn 1s 2s forwards;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+  }
+  .scroll-hint span { font-size: 0.75rem; letter-spacing: 0.3em; color: var(--color-muted); }
+  .scroll-line {
+    width: 1px; height: 40px;
+    background: linear-gradient(to bottom, var(--color-primary), transparent);
+    animation: scrollPulse 2s ease-in-out infinite;
+  }
+
+  /* ─── Sections ─── */
+  section { padding: 100px 48px; }
+
+  .section-label {
+    font-size: 0.75rem; letter-spacing: 0.5em; color: var(--color-primary);
+    text-transform: uppercase; margin-bottom: 16px;
+    display: flex; align-items: center; gap: 16px;
+  }
+  .section-label::before {
+    content: ''; width: 30px; height: 1px; background: var(--color-primary);
+  }
+
+  .section-title {
+    font-size: clamp(2rem, 4vw, 3rem); font-weight: 700;
+    letter-spacing: 0.1em; line-height: 1.2;
+    margin-bottom: 24px;
+  }
+
+  /* ─── About Book ─── */
+  .about {
+    max-width: 1200px; margin: 0 auto;
+    display: grid; grid-template-columns: 1fr 1.2fr; gap: 80px; align-items: center;
+  }
+
+  .book-visual {
+    position: relative;
+  }
+
+  .book-cover {
+    width: 100%; aspect-ratio: 2/3;
+    background: linear-gradient(135deg, #1a140a 0%, #2a1f0a 40%, #1a1205 100%);
+    border: 1px solid var(--color-border);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    position: relative; overflow: hidden;
+    box-shadow: 0 40px 100px rgba(0,0,0,0.6), 8px 0 30px rgba(0,0,0,0.4);
+    transform: perspective(800px) rotateY(-5deg);
+    transition: transform 0.4s ease;
+  }
+  .book-cover:hover { transform: perspective(800px) rotateY(0deg); }
+
+  .book-cover::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(201,168,76,0.08) 0%, transparent 60%);
+  }
+
+  .cover-trigrams {
+    position: absolute; top: 0; left: 0; right: 0;
+    padding: 24px; display: flex; justify-content: space-between;
+    font-size: 1.8rem; color: rgba(201,168,76,0.2);
+  }
+
+  .cover-yijing {
+    font-size: 5rem; color: var(--color-primary); opacity: 0.15;
+    position: absolute; bottom: 20px; right: 20px;
+    font-weight: 700; letter-spacing: -0.1em;
+  }
+
+  .cover-title-cn {
+    font-size: 4.5rem; font-weight: 700; letter-spacing: 0.3em;
+    color: var(--color-primary); position: relative; z-index: 1;
+    text-shadow: 0 0 40px rgba(201,168,76,0.4);
+  }
+  .cover-subtitle-cn {
+    font-size: 0.8rem; letter-spacing: 0.4em; color: var(--color-muted);
+    margin-top: 12px; position: relative; z-index: 1;
+  }
+  .cover-author {
+    font-size: 0.75rem; letter-spacing: 0.3em; color: rgba(201,168,76,0.6);
+    position: absolute; bottom: 32px; left: 50%; transform: translateX(-50%);
+  }
+
+  .book-glow {
+    position: absolute; inset: -20px;
+    background: radial-gradient(ellipse at center, rgba(201,168,76,0.08), transparent 70%);
+    pointer-events: none;
+  }
+
+  .about-content { }
+  .about-quote {
+    font-size: 1.2rem; font-style: italic; color: var(--color-primary);
+    line-height: 1.8; margin-bottom: 32px;
+    padding-left: 24px;
+    border-left: 2px solid var(--color-primary);
+  }
+  .about-text {
+    color: rgba(232,224,208,0.75); line-height: 2; margin-bottom: 24px;
+    font-size: 0.95rem;
+  }
+
+  /* ─── Concept ─── */
+  .concept-section { background: var(--color-surface); }
+  .concept-inner { max-width: 1200px; margin: 0 auto; }
+
+  .hexagram-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 2px; margin-top: 60px;
+  }
+
+  .hexagram-item {
+    aspect-ratio: 1;
+    background: var(--color-card);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 6px; cursor: pointer;
+    transition: all 0.3s ease;
+    border: 1px solid transparent;
+    position: relative; overflow: hidden;
+  }
+  .hexagram-item::before {
+    content: ''; position: absolute; inset: 0;
+    background: var(--color-glow); opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .hexagram-item:hover::before { opacity: 1; }
+  .hexagram-item:hover { border-color: var(--color-border); transform: scale(1.02); }
+
+  .hexagram-symbol { font-size: 1.8rem; color: var(--color-primary); }
+  .hexagram-num { font-size: 0.6rem; letter-spacing: 0.2em; color: var(--color-muted); }
+  .hexagram-name { font-size: 0.8rem; letter-spacing: 0.1em; }
+
+  /* ─── Story Arc ─── */
+  .arc-section { max-width: 1000px; margin: 0 auto; }
+
+  .timeline {
+    position: relative; margin-top: 60px;
+    padding-left: 40px;
+  }
+  .timeline::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+    width: 1px; background: linear-gradient(to bottom, transparent, var(--color-primary), var(--color-primary), transparent);
+  }
+
+  .timeline-item {
+    position: relative; margin-bottom: 48px;
+    opacity: 0; transform: translateX(30px);
+    transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .timeline-item.animated { opacity: 1; transform: translateX(0); }
+
+  .timeline-dot {
+    position: absolute; left: -47px; top: 4px;
+    width: 14px; height: 14px;
+    border: 1px solid var(--color-primary);
+    background: var(--color-bg);
+    transform: rotate(45deg);
+    transition: background 0.3s;
+  }
+  .timeline-item:hover .timeline-dot { background: var(--color-primary); }
+
+  .timeline-kua {
+    font-size: 0.7rem; letter-spacing: 0.4em; color: var(--color-primary);
+    margin-bottom: 8px;
+  }
+  .timeline-title { font-size: 1.15rem; font-weight: 600; margin-bottom: 10px; }
+  .timeline-desc { font-size: 0.9rem; color: rgba(232,224,208,0.65); line-height: 1.8; }
+
+  /* ─── Author ─── */
+  .author-section { background: var(--color-surface); }
+  .author-inner {
+    max-width: 1200px; margin: 0 auto;
+    display: grid; grid-template-columns: 200px 1fr; gap: 60px; align-items: start;
+  }
+
+  .author-avatar {
+    width: 200px; height: 200px;
+    border: 1px solid var(--color-border);
+    background: var(--color-card);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 5rem; color: var(--color-primary);
+    position: relative;
+  }
+  .author-avatar::after {
+    content: ''; position: absolute; inset: -8px;
+    border: 1px solid rgba(201,168,76,0.15);
+  }
+
+  .author-name { font-size: 2rem; font-weight: 700; letter-spacing: 0.2em; margin-bottom: 8px; }
+  .author-bio-short {
+    font-size: 0.85rem; letter-spacing: 0.3em; color: var(--color-primary);
+    margin-bottom: 24px;
+  }
+  .author-desc { color: rgba(232,224,208,0.7); line-height: 2; font-size: 0.95rem; }
+
+  .author-books {
+    margin-top: 32px;
+    display: flex; flex-wrap: wrap; gap: 12px;
+  }
+  .author-book-tag {
+    padding: 6px 16px;
+    border: 1px solid var(--color-border);
+    font-size: 0.8rem; letter-spacing: 0.15em; color: var(--color-muted);
+    transition: all 0.3s;
+  }
+  .author-book-tag:hover { border-color: var(--color-primary); color: var(--color-primary); }
+
+  /* ─── Preface Feature ─── */
+  .preface-section {
+    background: linear-gradient(to bottom, var(--color-bg), var(--color-surface));
+  }
+  .preface-inner { max-width: 800px; margin: 0 auto; text-align: center; }
+
+  .preface-icon { font-size: 3rem; margin-bottom: 32px; opacity: 0.6; }
+
+  .preface-block {
+    background: var(--color-card);
+    border: 1px solid var(--color-border);
+    padding: 48px;
+    position: relative; overflow: hidden;
+    margin-top: 48px;
+  }
+  .preface-block::before {
+    content: '☯';
+    position: absolute; right: 24px; bottom: 16px;
+    font-size: 6rem; color: rgba(201,168,76,0.05);
+  }
+
+  .preface-excerpt {
+    font-size: 1.05rem; line-height: 2.2;
+    color: rgba(232,224,208,0.8); text-align: left;
+    font-style: italic;
+  }
+  .preface-cite {
+    margin-top: 24px; text-align: right;
+    font-size: 0.85rem; letter-spacing: 0.2em; color: var(--color-primary);
+  }
+
+  /* ─── Chapters Grid ─── */
+  .chapters-section { max-width: 1200px; margin: 0 auto; }
+
+  .chapters-intro { max-width: 600px; margin-bottom: 60px; }
+
+  .chapters-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 16px;
+  }
+
+  .chapter-card {
+    background: var(--color-card);
+    border: 1px solid rgba(201,168,76,0.1);
+    padding: 24px 20px;
+    transition: all 0.3s ease;
+    cursor: default;
+    opacity: 0; transform: translateY(20px);
+    transition: opacity 0.5s, transform 0.5s, border-color 0.3s, box-shadow 0.3s;
+  }
+  .chapter-card.animated { opacity: 1; transform: translateY(0); }
+  .chapter-card:hover { border-color: var(--color-border); box-shadow: 0 8px 30px rgba(201,168,76,0.08); }
+
+  .chapter-num { font-size: 0.65rem; letter-spacing: 0.4em; color: var(--color-muted); margin-bottom: 8px; }
+  .chapter-kua { font-size: 1.5rem; margin-bottom: 8px; }
+  .chapter-title { font-size: 0.85rem; letter-spacing: 0.1em; font-weight: 600; }
+  .chapter-sub { font-size: 0.75rem; color: var(--color-muted); margin-top: 4px; letter-spacing: 0.05em; }
+
+  /* ─── CTA ─── */
+  .cta-section {
+    text-align: center; padding: 120px 48px;
+    background: linear-gradient(to bottom, var(--color-surface), var(--color-bg));
+    position: relative; overflow: hidden;
+  }
+  .cta-section::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 70% 60% at 50% 50%, rgba(201,168,76,0.05), transparent);
+  }
+
+  .cta-inner { position: relative; z-index: 1; max-width: 600px; margin: 0 auto; }
+  .cta-kua { font-size: 2.5rem; margin-bottom: 24px; opacity: 0.5; }
+  .cta-title { font-size: 2.5rem; font-weight: 700; letter-spacing: 0.2em; margin-bottom: 16px; }
+  .cta-sub { color: var(--color-muted); letter-spacing: 0.3em; font-size: 0.85rem; margin-bottom: 48px; }
+
+  /* ─── Footer ─── */
+  footer {
+    border-top: 1px solid rgba(201,168,76,0.1);
+    padding: 48px;
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 24px;
+    background: var(--color-bg);
+  }
+
+  .footer-logo { font-size: 1.5rem; font-weight: 700; letter-spacing: 0.3em; color: var(--color-primary); }
+  .footer-text { font-size: 0.8rem; letter-spacing: 0.2em; color: var(--color-muted); }
+  .footer-copy { font-size: 0.75rem; color: rgba(122,112,96,0.5); }
+
+  /* ─── Animations ─── */
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(40px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes floatIn {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; } to { opacity: 1; }
+  }
+  @keyframes expandLine {
+    from { opacity: 0; transform: scaleX(0); }
+    to { opacity: 1; transform: scaleX(1); }
+  }
+  @keyframes scrollPulse {
+    0%, 100% { transform: scaleY(1); opacity: 1; }
+    50% { transform: scaleY(0.6); opacity: 0.4; }
+  }
+
+  [data-animate] {
+    opacity: 0; transform: translateY(30px);
+    transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  [data-animate].animated { opacity: 1; transform: translateY(0); }
+
+  /* ─── Responsive ─── */
+  @media (max-width: 1024px) {
+    .about { grid-template-columns: 1fr; gap: 48px; }
+    .book-cover { max-width: 300px; margin: 0 auto; transform: none; }
+    .author-inner { grid-template-columns: 1fr; }
+    .author-avatar { margin: 0 auto; }
+  }
+
+  @media (max-width: 768px) {
+    nav { padding: 16px 24px; }
+    nav.scrolled { padding: 12px 24px; }
+    .nav-links { display: none; }
+    section { padding: 72px 24px; }
+    footer { padding: 36px 24px; flex-direction: column; text-align: center; }
+    .hexagram-grid { grid-template-columns: repeat(4, 1fr); }
+    .preface-block { padding: 32px 24px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Nav -->
+<nav id="nav">
+  <a href="#" class="nav-logo">變局</a>
+  <ul class="nav-links">
+    <li><a href="#about">關於本書</a></li>
+    <li><a href="#concept">易卦架構</a></li>
+    <li><a href="#story">故事脈絡</a></li>
+    <li><a href="#chapters">目錄</a></li>
+    <li><a href="#author">作者</a></li>
+  </ul>
+</nav>
+
+<!-- Hero -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="trigram-grid" id="trigramGrid"></div>
+
+  <div class="hero-content">
+    <div class="hero-kua">☰ ☷ ☵ ☲ ☳ ☴ ☶ ☱</div>
+    <h1 class="hero-title">變局</h1>
+    <p class="hero-subtitle">亂世求生，變中求定</p>
+    <div class="hero-divider"></div>
+    <p class="hero-desc">
+      以《易經》六十四卦為骨架<br>
+      每一章即一卦，每一卦生成一段命運<br>
+      在架空王朝「大周」中，一枚古錢，一條龍的蟄伏與甦醒
+    </p>
+    <div class="hero-cta">
+      <a href="#about" class="btn-primary">探索故事</a>
+      <a href="#chapters" class="btn-outline">查看目錄</a>
+    </div>
+  </div>
+
+  <div class="scroll-hint">
+    <span>往下探索</span>
+    <div class="scroll-line"></div>
+  </div>
+</section>
+
+<!-- About -->
+<section id="about" style="padding-top: 120px;">
+  <div class="about">
+    <div class="book-visual" data-animate>
+      <div class="book-glow"></div>
+      <div class="book-cover">
+        <div class="cover-trigrams">
+          <span>☰</span><span>☲</span><span>☵</span><span>☷</span>
+        </div>
+        <div class="cover-title-cn">變局</div>
+        <div class="cover-subtitle-cn">亂世求生，變中求定</div>
+        <div class="cover-yijing">易</div>
+        <div class="cover-author">陳易生　著</div>
+      </div>
+    </div>
+
+    <div class="about-content">
+      <p class="section-label">關於本書</p>
+      <h2 class="section-title" data-animate>一部關於<br>命運語法的小說</h2>
+      <blockquote class="about-quote" data-animate>
+        「在所有崩解的秩序之中，人仍然必須尋找一個可以站立的角度。那個角度，也許不是『不變』，而是『在變之中保持覺知』。」
+      </blockquote>
+      <p class="about-text" data-animate>
+        《變局》以架空王朝「大周」為舞台，以《易經》六十四卦為小說的骨架——每一章即一卦，卦象不再解釋故事，而是直接生成故事。被放逐的皇子姬玄手持一枚非金非石的古錢，在重重命運關隘中跋涉。
+      </p>
+      <p class="about-text" data-animate>
+        這個世界的運行依賴一種名為「氣」的隱性結構：它決定事件何時發生、如何轉折，以及人在其中如何被推動或牽引。從乾卦的蟄伏潛藏，到未濟卦的永恆開始，六十四道關隘，六十四種命運邏輯。
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- Concept -->
+<section id="concept" class="concept-section">
+  <div class="concept-inner">
+    <p class="section-label" data-animate>易卦架構</p>
+    <h2 class="section-title" data-animate>六十四卦，六十四個命運情境</h2>
+    <p style="color:rgba(232,224,208,0.6); max-width:600px; font-size:0.95rem; line-height:2;" data-animate>
+      《易經》六十四卦不是符號的排列，而是一種動態的宇宙模型：每一卦是一個情境，一種心理狀態，也是一段必然會發生的「變化邏輯」。
+    </p>
+
+    <div class="hexagram-grid" id="hexagramGrid"></div>
+  </div>
+</section>
+
+<!-- Story Arc -->
+<section id="story">
+  <div class="arc-section">
+    <p class="section-label" data-animate>故事脈絡</p>
+    <h2 class="section-title" data-animate>從蟄伏到涅槃</h2>
+
+    <div class="timeline">
+      <div class="timeline-item">
+        <div class="timeline-dot"></div>
+        <div class="timeline-kua">第一卦 ☰ 乾為天</div>
+        <div class="timeline-title">極北之蟄 — 潛龍勿用</div>
+        <div class="timeline-desc">大周乾元二十三年，冬。姬玄被釘入斷靈鎖，扔進極北冰窖等死。三年蟄伏，乾元之氣在凍土中重燃。「龍之所以為龍，是因為牠即便墜入深淵，依然耐得住那份蝕骨的寒涼。」</div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-dot"></div>
+        <div class="timeline-kua">第六卦 ☰☵ 天水訟 · 第七卦 ☷☵ 地水師</div>
+        <div class="timeline-title">公堂之影 · 藏兵於地</div>
+        <div class="timeline-desc">在雲荒城，姬玄不靠武力，而以卦象智慧，讓「訟」轉化為「師」的部署。三千流民埋入地底，等待時機，一場令人窒息的地底奇兵。</div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-dot"></div>
+        <div class="timeline-kua">第十一卦 ☷☰ 地天泰</div>
+        <div class="timeline-title">三陽開泰 — 燕雲歸心</div>
+        <div class="timeline-desc">帶回北戎大將兀突的人頭，姬玄以「肥遯」之智折服韓青，燕雲十六騎歸附。天地交泰，北境最強大的武力集團，完成了最後的「交泰」。</div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-dot"></div>
+        <div class="timeline-kua">第二十一卦 ☲☳ 火雷噬嗑</div>
+        <div class="timeline-title">雷電交兵 — 京城破局</div>
+        <div class="timeline-desc">踏入金鑾殿，雷火交擊，齒縫間最硬的骨頭被生生咬碎。第一刀斬徇私枉法，第二刀斬殘害忠良，第三刀斬阻塞言路。</div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-dot"></div>
+        <div class="timeline-kua">第四十九卦 ☱☲ 澤火革</div>
+        <div class="timeline-title">鳳凰涅槃 — 天下變革</div>
+        <div class="timeline-desc">焚盡舊皮，換上新鱗。大人虎變，君子豹變。大周江山在這場血與火的革命後，迎來了最輝煌的法治時代。「巳日乃孚，元亨利貞。」</div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-dot"></div>
+        <div class="timeline-kua">第六十四卦 ☲☵ 火水未濟</div>
+        <div class="timeline-title">永恆的序曲 — 終點即起點</div>
+        <div class="timeline-desc">所謂的「終點」，從不存在；所有的圓滿，不過是另一場更大混亂的前奏。姬玄手持一顆種子，踏入另一條大河，尾巴再次打濕，故事重新開始。</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Preface -->
+<section class="preface-section" id="preface">
+  <div class="preface-inner">
+    <p class="section-label" style="justify-content:center" data-animate>自序節選</p>
+    <h2 class="section-title" data-animate>變中求定</h2>
+
+    <div class="preface-block" data-animate>
+      <p class="preface-excerpt">
+        這部小說是一個問題的延伸：如果命運真的存在，它是否可以被「結構化」地閱讀？<br><br>
+        我長期研讀《易經》，愈讀愈覺得它是一套關於世界運行方式的語言系統，而它的價值遠遠超過占卜之書。六十四卦不是符號的排列，而是一種動態的宇宙模型：每一卦都是一個情境，一種心理狀態，也是一段必然會發生的「變化邏輯」。<br><br>
+        我並不相信世間存在某種絕對的穩定；我認為，在所有崩解的秩序之中，人仍然必須尋找一個可以站立的角度。那個角度，也許不是「不變」，而是「在變之中保持覺知」。<br><br>
+        姬玄的旅程，從來不是走向勝利，而是逐步理解：<strong>世界不是被征服的，而是被讀懂的。</strong>
+      </p>
+      <p class="preface-cite">— 陳易生</p>
+    </div>
+  </div>
+</section>
+
+<!-- Chapters -->
+<section id="chapters">
+  <div class="chapters-section">
+    <p class="section-label" data-animate>完整目錄</p>
+    <h2 class="section-title" data-animate>六十四章，六十四卦</h2>
+    <p class="about-text chapters-intro" data-animate>
+      從乾為天的極北蟄伏，到火水未濟的永恆序曲，每一章即一卦，每一卦生成一段無可複製的命運情境。
+    </p>
+    <div class="chapters-grid" id="chaptersGrid"></div>
+  </div>
+</section>
+
+<!-- Author -->
+<section id="author" class="author-section">
+  <div class="author-inner">
+    <div>
+      <div class="author-avatar" data-animate>☯</div>
+    </div>
+    <div>
+      <p class="section-label" data-animate>關於作者</p>
+      <div class="author-name" data-animate>陳易生</div>
+      <div class="author-bio-short" data-animate>1955年生於金門 · 輔仁大學大傳系</div>
+      <p class="author-desc" data-animate>
+        提出《時間相位易斷》動態決策模型，以天時 × 人事的雙軌系統解析事件結構；並設計《易經麻將》作為卦象教具，將古代象數轉化為現代可操作方法。
+      </p>
+      <p class="author-desc" style="margin-top:16px;" data-animate>
+        致力讓《易經》走出神秘、回到現實，成為人人皆可使用的「時間定位學」。在他筆下，卦象不再是解釋故事的背景知識，而是直接進入敘事機制之中，生成故事。
+      </p>
+      <div class="author-books" data-animate>
+        <span class="author-book-tag">《時間相位易斷》</span>
+        <span class="author-book-tag">《變局：亂世求生，變中求定》</span>
+        <span class="author-book-tag">《繪本：朝聖轉化（心時合一）》</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section">
+  <div class="cta-inner">
+    <div class="cta-kua" data-animate>☰</div>
+    <h2 class="cta-title" data-animate>準備好<br>踏入變局了嗎？</h2>
+    <p class="cta-sub" data-animate>乾元二十三年，冬。那條龍，正在冰窖底部，緩緩睜開眼。</p>
+    <div data-animate>
+      <a href="#about" class="btn-primary">從第一卦開始</a>
+    </div>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer>
+  <div class="footer-logo">變局</div>
+  <div class="footer-text">六十四卦 · 六十四個命運情境</div>
+  <div class="footer-copy">© 2026 陳易生 著作權所有</div>
+</footer>
+
+<script>
+  // Nav scroll
+  const nav = document.getElementById('nav');
+  window.addEventListener('scroll', () => {
+    nav.classList.toggle('scrolled', window.scrollY > 60);
+  });
+
+  // Trigram grid
+  const tg = document.getElementById('trigramGrid');
+  for (let i = 0; i < 64; i++) {
+    const d = document.createElement('div');
+    d.className = 'trigram-cell';
+    tg.appendChild(d);
+  }
+
+  // Hexagram data
+  const hexagrams = [
+    ['☰','01','乾為天','元亨利貞'],['☷','02','坤為地','厚德載物'],['☵☳','03','水雷屯','草創之艱'],['☶☵','04','山水蒙','霧隱之瞳'],
+    ['☵☰','05','水天需','雲起待時'],['☰☵','06','天水訟','公堂之影'],['☷☵','07','地水師','藏兵於地'],['☵☷','08','水地比','萬水歸元'],
+    ['☴☰','09','風天小畜','密雲不雨'],['☰☱','10','天澤履','履虎之尾'],['☷☰','11','地天泰','三陽開泰'],['☰☷','12','天地否','萬籟俱寂'],
+    ['☰☲','13','天火同人','曠野之盟'],['☲☰','14','火天大有','如日中天'],['☷☶','15','地山謙','藏鋒於地'],['☳☷','16','雷地豫','大地鳴動'],
+    ['☱☳','17','澤雷隨','順時而動'],['☶☴','18','山風蠱','振疲起衰'],['☷☱','19','地澤臨','大業垂成'],['☴☷','20','風地觀','大觀在上'],
+    ['☲☳','21','火雷噬嗑','雷電交兵'],['☶☲','22','山火賁','文質彬彬'],['☶☷','23','山地剝','窮極而蝕'],['☷☳','24','地雷復','一陽來復'],
+    ['☰☳','25','天雷無妄','率性而行'],['☶☰','26','山天大畜','厚積薄發'],['☶☳','27','山雷頤','養正之道'],['☱☴','28','澤風大過','棟樑之重'],
+    ['☵☵','29','坎為水','重險在心'],['☲☲','30','離為火','光明棲居'],['☱☶','31','澤山咸','精誠所感'],['☳☴','32','雷風恆','長久之道'],
+    ['☰☶','33','天山遯','退避之方'],['☳☰','34','雷天大壯','剛極之威'],['☲☷','35','火地晉','旭日東升'],['☷☲','36','地火明夷','藏鋒於暗'],
+    ['☴☲','37','風火家人','內外之治'],['☲☱','38','火澤睽','異中求同'],['☵☶','39','水山蹇','進退維谷'],['☳☵','40','雷水解','困頓消散'],
+    ['☶☱','41','山澤損','去蕪存菁'],['☴☳','42','風雷益','澤被天下'],['☱☰','43','澤天夬','決而能和'],['☰☴','44','天風姤','柔道始長'],
+    ['☱☷','45','澤地萃','聚沙成塔'],['☷☴','46','地風升','不息之木'],['☱☵','47','澤水困','絕處生機'],['☵☴','48','水風井','不涸之泉'],
+    ['☱☲','49','澤火革','鳳凰涅槃'],['☲☴','50','火風鼎','正位凝命'],['☳☳','51','震為雷','驚雷醒世'],['☶☶','52','艮為山','止欲歸根'],
+    ['☴☶','53','風山漸','循序而進'],['☳☱','54','雷澤歸妹','情勝於理'],['☳☲','55','雷火豐','日中之影'],['☲☶','56','火山旅','寄身天地'],
+    ['☴☴','57','巽為風','柔而無孔'],['☱☱','58','兌為澤','和說之光'],['☴☵','59','風水渙','神散形聚'],['☵☱','60','水澤節','萬物之骨'],
+    ['☴☱','61','風澤中孚','心有靈犀'],['☳☶','62','雷山小過','低首之境'],['☵☲','63','水火既濟','止於至善'],['☲☵','64','火水未濟','永恆序曲']
+  ];
+
+  // Render hexagram grid
+  const hg = document.getElementById('hexagramGrid');
+  hexagrams.forEach(([sym, num, name, sub]) => {
+    const item = document.createElement('div');
+    item.className = 'hexagram-item';
+    item.innerHTML = `
+      <div class="hexagram-symbol">${sym}</div>
+      <div class="hexagram-num">第${num}卦</div>
+      <div class="hexagram-name">${name}</div>
+    `;
+    hg.appendChild(item);
+  });
+
+  // Render chapters grid
+  const cg = document.getElementById('chaptersGrid');
+  hexagrams.forEach(([sym, num, name, sub], i) => {
+    const card = document.createElement('div');
+    card.className = 'chapter-card';
+    card.style.transitionDelay = `${(i % 12) * 40}ms`;
+    card.innerHTML = `
+      <div class="chapter-num">第 ${num} 章</div>
+      <div class="chapter-kua">${sym}</div>
+      <div class="chapter-title">${name}</div>
+      <div class="chapter-sub">${sub}</div>
+    `;
+    cg.appendChild(card);
+  });
+
+  // Intersection observer for animations
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('animated');
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+
+  document.querySelectorAll('[data-animate], .timeline-item, .chapter-card').forEach(el => {
+    observer.observe(el);
+  });
+</script>
+</body>
+</html>
